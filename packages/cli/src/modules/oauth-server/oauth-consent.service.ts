@@ -98,7 +98,7 @@ export class OAuthConsentService {
 		try {
 			sessionPayload = this.oauthSessionService.verifySession(sessionToken);
 		} catch (error) {
-			throw new UserError('Invalid or expired session');
+			throw new UserError('Invalid or expired session', { cause: error });
 		}
 
 		const issuer = this.urlService.getInstanceBaseUrl();

@@ -12,6 +12,7 @@ import type { AccessToken } from '../database/entities/oauth-access-token.entity
 import type { RefreshToken } from '../database/entities/oauth-refresh-token.entity';
 import { AccessTokenRepository } from '../database/repositories/oauth-access-token.repository';
 import { RefreshTokenRepository } from '../database/repositories/oauth-refresh-token.repository';
+import { JWTVerificationError } from '../oauth.errors';
 import { OAuthTokenService } from '../oauth-token.service';
 import { ProtectedResourceRegistry } from '@/services/protected-resource.registry';
 
@@ -262,6 +263,15 @@ describe('OAuthTokenService', () => {
 			await expect(service.verifyAccessToken(invalidToken)).rejects.toThrow(
 				'JWT Verification Failed',
 			);
+		});
+
+		it('should preserve the underlying verification error as cause', async () => {
+			const invalidToken = 'invalid.jwt.token';
+
+			const error = await service.verifyAccessToken(invalidToken).catch((e) => e);
+
+			expect(error).toBeInstanceOf(JWTVerificationError);
+			expect(error.cause).toBeInstanceOf(Error);
 		});
 
 		it('should throw error for wrong audience', async () => {

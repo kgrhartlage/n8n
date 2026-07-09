@@ -29,8 +29,8 @@ export class N8nPackageParser {
 		} catch (error) {
 			if (error instanceof BadRequestError) throw error;
 			if (error instanceof ZodError)
-				throw new BadRequestError('Package manifest failed validation');
-			throw new BadRequestError('Failed to read package manifest');
+				throw BadRequestError.wrap('Package manifest failed validation', error);
+			throw BadRequestError.wrap('Failed to read package manifest', error);
 		}
 	}
 

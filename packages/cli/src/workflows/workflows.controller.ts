@@ -723,7 +723,7 @@ export class WorkflowsController {
 		} catch (error) {
 			const blockedError = this.findSsrfBlockedError(error);
 			if (blockedError) throw blockedError;
-			throw new BadRequestError('The URL does not point to valid JSON file!');
+			throw BadRequestError.wrap('The URL does not point to valid JSON file!', error);
 		}
 	}
 

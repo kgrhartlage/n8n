@@ -25,8 +25,8 @@ export class OAuthClientLimitReachedError extends ServerError {
 }
 
 export class JWTVerificationError extends AuthError {
-	constructor() {
-		super('JWT Verification Failed');
+	constructor(cause?: unknown) {
+		super('JWT Verification Failed', undefined, cause);
 		this.name = 'JWTVerificationError';
 	}
 }

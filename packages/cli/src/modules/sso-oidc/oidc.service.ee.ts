@@ -270,7 +270,7 @@ export class OidcService {
 			});
 		} catch (error) {
 			this.logTokenExchangeError(error);
-			throw new BadRequestError('Invalid authorization code');
+			throw BadRequestError.wrap('Invalid authorization code', error);
 		}
 
 		let claims;
@@ -448,7 +448,7 @@ export class OidcService {
 			});
 		} catch (error) {
 			this.logTokenExchangeError(error);
-			throw new BadRequestError('Invalid authorization code');
+			throw BadRequestError.wrap('Invalid authorization code', error);
 		}
 
 		let claims;

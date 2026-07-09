@@ -403,13 +403,16 @@ describe('OAuthConsentService', () => {
 			const sessionToken = 'invalid-session-token';
 			const userId = 'user-123';
 
+			const originalError = new Error('Invalid session');
 			oauthSessionService.verifySession.mockImplementation(() => {
-				throw new Error('Invalid session');
+				throw originalError;
 			});
 
-			await expect(
-				service.handleConsentDecision(sessionToken, mock<User>({ id: userId }), true),
-			).rejects.toThrow('Invalid or expired session');
+			const promise = service.handleConsentDecision(sessionToken, mock<User>({ id: userId }), true);
+
+			await expect(promise).rejects.toThrow('Invalid or expired session');
+			// the underlying verification error is preserved as `cause` for diagnostics
+			await expect(promise).rejects.toMatchObject({ cause: originalError });
 		});
 
 		it('should handle denial without state parameter', async () => {

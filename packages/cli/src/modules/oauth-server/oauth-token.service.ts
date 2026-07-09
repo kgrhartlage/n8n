@@ -184,7 +184,7 @@ export class OAuthTokenService implements OAuthTokenVerifier {
 		try {
 			decoded = this.verifyJwtWithAllowedAudiences(token, allowedAudiences);
 		} catch (error) {
-			throw new JWTVerificationError();
+			throw new JWTVerificationError(error);
 		}
 
 		const clientId = this.getStringClaim(decoded, 'client_id');

@@ -155,8 +155,9 @@ export class WorkflowCreationService {
 					allCredentials,
 				);
 			} catch (error) {
-				throw new BadRequestError(
+				throw BadRequestError.wrap(
 					'The workflow you are trying to save contains credentials that are not shared with you',
+					error,
 				);
 			}
 		}

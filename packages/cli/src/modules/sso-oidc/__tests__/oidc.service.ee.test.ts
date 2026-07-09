@@ -367,9 +367,8 @@ describe('OidcService', () => {
 			oidcService.verifyNonce = vi.fn().mockReturnValue('valid-nonce');
 			// @ts-expect-error - getOidcConfiguration is private and only accessible within class 'OidcService'
 			oidcService.getOidcConfiguration = vi.fn().mockResolvedValue({} as client.Configuration);
-			vi.spyOn(client, 'authorizationCodeGrant').mockRejectedValue(
-				new Error('Authorization code grant failed'),
-			);
+			const grantError = new Error('Authorization code grant failed');
+			vi.spyOn(client, 'authorizationCodeGrant').mockRejectedValue(grantError);
 
 			const callbackUrl = new URL('https://example.com/callback');
 			const storedState = oidcService.generateState().signed;
@@ -378,6 +377,8 @@ describe('OidcService', () => {
 			const promise = oidcService.loginUser(callbackUrl, storedState, storedNonce);
 			await expect(promise).rejects.toThrow(BadRequestError);
 			await expect(promise).rejects.toThrow('Invalid authorization code');
+			// the underlying token-exchange error is preserved as `cause` for diagnostics
+			await expect(promise).rejects.toMatchObject({ cause: grantError });
 		});
 
 		it('logs token-exchange errors with structured oauth fields', async () => {

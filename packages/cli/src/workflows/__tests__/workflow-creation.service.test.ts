@@ -195,8 +195,9 @@ describe('WorkflowCreationService', () => {
 			 */
 			credentialsServiceMock.getMany.mockResolvedValue([]);
 			licenseStateMock.isSharingLicensed.mockReturnValue(true);
+			const permissionError = new Error('User does not have access');
 			enterpriseWorkflowServiceMock.validateCredentialPermissionsToUser.mockImplementation(() => {
-				throw new Error('User does not have access');
+				throw permissionError;
 			});
 			projectServiceMock.getProjectWithScope.mockResolvedValue({ id: 'project-1' } as never);
 
@@ -209,11 +210,14 @@ describe('WorkflowCreationService', () => {
 			/**
 			 * Act & Assert
 			 */
-			await expect(
-				workflowCreationService.createWorkflow(user, newWorkflow, { projectId: 'project-1' }),
-			).rejects.toThrow(
+			const promise = workflowCreationService.createWorkflow(user, newWorkflow, {
+				projectId: 'project-1',
+			});
+			await expect(promise).rejects.toThrow(
 				'The workflow you are trying to save contains credentials that are not shared with you',
 			);
+			// the underlying permission error is preserved as `cause` for diagnostics
+			await expect(promise).rejects.toMatchObject({ cause: permissionError });
 		});
 	});
 
