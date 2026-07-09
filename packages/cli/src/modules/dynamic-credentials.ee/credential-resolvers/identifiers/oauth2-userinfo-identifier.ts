@@ -1,5 +1,4 @@
 import { Logger } from '@n8n/backend-common';
-import { Time } from '@n8n/constants';
 import { Service } from '@n8n/di';
 import type { ICredentialContext } from 'n8n-workflow';
 import { z } from 'zod';
@@ -8,13 +7,12 @@ import { CacheService } from '@/services/cache/cache.service';
 
 import { IdentifierValidationError, ITokenIdentifier } from './identifier-interface';
 import { OAuth2MetadataHttpClient } from './oauth2-metadata-http-client';
-import { OAuth2OptionsSchema, sha256 } from './oauth2-utils';
-
-// Use minimum of 30 seconds to avoid cache thrashing
-// Cap at 5 minutes to ensure periodic revalidation
-const MIN_TOKEN_CACHE_TIMEOUT = 30 * Time.seconds.toMilliseconds;
-const MAX_TOKEN_CACHE_TIMEOUT = 5 * Time.minutes.toMilliseconds;
-const DEFAULT_CACHE_TIMEOUT = 60 * Time.seconds.toMilliseconds; // 60 seconds
+import {
+	buildSubjectCacheKey,
+	computeTokenCacheTtl,
+	DEFAULT_CACHE_TIMEOUT,
+	OAuth2OptionsSchema,
+} from './oauth2-utils';
 
 export const OAuth2UserInfoOptionsSchema = z.object({
 	...OAuth2OptionsSchema.shape,
@@ -79,9 +77,11 @@ export class OAuth2UserInfoIdentifier implements ITokenIdentifier {
 		const options = this.parseOptions(identifierOptions);
 		const metadata = await this.fetchMetadata(options);
 
-		const hashedToken = sha256(context.identity);
-
-		const identifierCacheKey = `${CACHE_PREFIX}:subject:${metadata.issuer}:${hashedToken}`;
+		const identifierCacheKey = buildSubjectCacheKey(
+			CACHE_PREFIX,
+			metadata.issuer,
+			context.identity,
+		);
 		const cached = await this.cache.get<string>(identifierCacheKey);
 		if (cached) {
 			return cached;
@@ -168,15 +168,7 @@ export class OAuth2UserInfoIdentifier implements ITokenIdentifier {
 
 		this.logger.debug('UserInfo successfully', { subject: subjectStr });
 
-		let ttl: number | undefined = undefined;
-		if (userData.exp && typeof userData.exp === 'number') {
-			const expiresIn = userData.exp * 1000 - Date.now();
-			if (expiresIn > 0) {
-				ttl = Math.max(MIN_TOKEN_CACHE_TIMEOUT, Math.min(expiresIn, MAX_TOKEN_CACHE_TIMEOUT));
-			} else {
-				ttl = MIN_TOKEN_CACHE_TIMEOUT;
-			}
-		}
+		const ttl = computeTokenCacheTtl(typeof userData.exp === 'number' ? userData.exp : undefined);
 
 		return { subject: subjectStr, ttl };
 	}
